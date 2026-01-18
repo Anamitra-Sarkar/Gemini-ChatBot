@@ -152,7 +152,7 @@ OPTIONAL_ENV_VARS = [
     "FIREBASE_CLIENT_EMAIL",
     "FIREBASE_PRIVATE_KEY",
     "FIREBASE_STORAGE_BUCKET",
-    "GEMINI_API_KEY",
+    "BLACKBOX_API_KEY",
     "NANO_BANANA_API_KEY",
     "VEO_API_KEY",
     "TAVILY_API_KEY",
@@ -251,13 +251,13 @@ def startup_checks():
         logging.warning("Firebase Storage not configured")
     
     # External generator endpoints - check for API keys (non-fatal)
-    gemini_ok = bool(os.getenv("GEMINI_API_KEY"))
+    blackbox_ok = bool(os.getenv("BLACKBOX_API_KEY"))
     nano_ok = bool(os.getenv("NANO_BANANA_API_KEY"))
     veo_ok = bool(os.getenv("VEO_API_KEY"))
     tavily_ok = bool(os.getenv("TAVILY_API_KEY"))
     
-    if not gemini_ok:
-        logging.warning("GEMINI_API_KEY not set - chat functionality will be unavailable")
+    if not blackbox_ok:
+        logging.warning("BLACKBOX_API_KEY not set - chat functionality will be unavailable")
     if not nano_ok:
         logging.warning("NANO_BANANA_API_KEY not set - image generation will be unavailable")
     if not veo_ok:
@@ -271,7 +271,7 @@ def startup_checks():
         "checks": {
             "firestore": fs_ok,
             "storage": storage_ok,
-            "gemini": gemini_ok,
+            "blackbox": blackbox_ok,
             "nano_banana": nano_ok,
             "veo": veo_ok,
             "tavily": tavily_ok,
@@ -331,7 +331,7 @@ async def health():
     Health check endpoint that reports status of all services and dependencies.
     Returns 200 OK even if some services are unavailable, with details about each service.
     """
-    checks = {"firestore": False, "storage": False, "gemini": False, "nano_banana": False, "veo": False, "tavily": False}
+    checks = {"firestore": False, "storage": False, "blackbox": False, "nano_banana": False, "veo": False, "tavily": False}
     missing_env_vars = []
     
     # Check environment variables
@@ -702,7 +702,7 @@ async def chat_stream(request: Request, user=Depends(verify_firebase_token)):
         last_update = time.time()
         try:
             try:
-                token_stream = _gemini_token_stream(prompt, model, system_context=system_context)
+                token_stream = _blackbox_token_stream(prompt, model, system_context=system_context)
             except Exception as e:
                 # mark error
                 try:

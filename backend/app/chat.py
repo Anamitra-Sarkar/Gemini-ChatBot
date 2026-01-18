@@ -4,44 +4,38 @@ import time
 import uuid
 from typing import AsyncGenerator
 
-import google.generativeai as genai
+import openai
 
-# Configure Gemini API only if key is available
-gemini_api_key = os.getenv("GEMINI_API_KEY")
-if gemini_api_key:
-    genai.configure(api_key=gemini_api_key)
+# Configure Blackbox API only if key is available
+blackbox_api_key = os.getenv("BLACKBOX_API_KEY")
+if blackbox_api_key:
+    openai.api_key = blackbox_api_key
+    openai.api_base = "https://api.blackbox.ai/v1"  # Assuming Blackbox uses OpenAI-compatible API
 else:
-    print("Warning: GEMINI_API_KEY not set. Gemini functionality will be disabled.")
+    print("Warning: BLACKBOX_API_KEY not set. Blackbox functionality will be disabled.")
 
 
-async def _gemini_token_stream(prompt: str, model: str, system_context: str | None = None) -> AsyncGenerator[str, None]:
-    # Use google.generativeai streaming; if it's not configured this will raise.
-    if not os.getenv("GEMINI_API_KEY"):
-        raise RuntimeError("GEMINI_API_KEY not configured")
+async def _blackbox_token_stream(prompt: str, model: str, system_context: str | None = None) -> AsyncGenerator[str, None]:
+    # Use Blackbox API streaming; if it's not configured this will raise.
+    if not os.getenv("BLACKBOX_API_KEY"):
+        raise RuntimeError("BLACKBOX_API_KEY not configured")
 
-    # Example streaming call - adapt if SDK surface differs in your environment
-    # We will call the streaming generator and yield pieces.
     try:
-        # The actual SDK may provide a streaming iterator; include optional system context
         messages = []
         if system_context:
             messages.append({"role": "system", "content": system_context})
         messages.append({"role": "user", "content": prompt})
-        response = genai.chat.completions.stream(model=model, messages=messages)
-        async for event in response:
-            # event may contain delta text
-            delta = getattr(event, "delta", None) or event
-            text = ""
-            # try to extract text from common shapes
-            if isinstance(delta, dict):
-                text = delta.get("content", "") or delta.get("text", "")
-            else:
-                try:
-                    text = str(delta)
-                except Exception:
-                    text = ""
-            if text:
-                yield text
+
+        client = openai.AsyncOpenAI(api_key=blackbox_api_key, base_url="https://api.blackbox.ai/v1")
+        response = await client.chat.completions.create(
+            model=model,
+            messages=messages,
+            stream=True
+        )
+
+        async for chunk in response:
+            if chunk.choices and chunk.choices[0].delta and chunk.choices[0].delta.content:
+                yield chunk.choices[0].delta.content
     except Exception as e:
         raise
 
@@ -57,7 +51,7 @@ async def stream_chat_tokens(request, prompt: str, model: str, system_context: s
     yield meta
 
     try:
-        async for token in _gemini_token_stream(prompt, model, system_context=system_context):
+        async for token in _blackbox_token_stream(prompt, model, system_context=system_context):
             # check disconnect
             try:
                 if await request.is_disconnected():
