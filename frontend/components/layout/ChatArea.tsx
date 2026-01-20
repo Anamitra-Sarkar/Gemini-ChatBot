@@ -62,7 +62,7 @@ export default function ChatArea({ messages, isStreaming, isEmpty, onPromptClick
   ];
 
   return (
-    <div ref={containerRef} className="flex-1 overflow-y-auto px-6 lg:pl-12 lg:pr-24 py-6 lg:py-10">
+    <div ref={containerRef} className="flex-1 overflow-y-auto px-6 lg:pl-12 lg:pr-24 py-6 lg:py-10 md:overflow-x-auto md:overflow-y-hidden chat-horizontal-scroll">
       {isEmpty ? (
         <div className="max-w-6xl">
           <motion.div
@@ -143,7 +143,7 @@ export default function ChatArea({ messages, isStreaming, isEmpty, onPromptClick
           </motion.div>
         </div>
       ) : (
-        <div className="max-w-4xl space-y-6 lg:space-y-8">
+        <div className="max-w-4xl space-y-6 lg:space-y-8 min-w-[min(800px,100vw)]">
           <AnimatePresence mode="popLayout">
             {messages.map((message, index) => (
               <MessageBubble key={message.id} message={message} index={index} />

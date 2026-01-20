@@ -88,6 +88,8 @@ export default function MessageBubble({ message, index }: MessageBubbleProps) {
             prose-ul:my-2 prose-ol:my-2
             prose-li:my-0.5 prose-li:text-sm
             group-hover:shadow-lg transition-shadow duration-300
+            min-w-[min(300px,90vw)] max-w-[min(800px,90vw)]
+            whitespace-pre-wrap
           `}
         >
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
